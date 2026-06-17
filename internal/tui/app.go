@@ -119,6 +119,7 @@ type Model struct {
 
 	status     string
 	statusTime time.Time
+	statusErr  bool   // current status is an error (rendered red with a ! marker)
 	busy       string // non-empty while an async action (sync/share) is in flight
 	awaitDelD  bool   // first 'd' of a 'dd' delete
 
@@ -401,6 +402,15 @@ func (m Model) targets() []*model.Snippet {
 func (m *Model) flash(format string, a ...any) {
 	m.status = fmt.Sprintf(format, a...)
 	m.statusTime = time.Now()
+	m.statusErr = false
+}
+
+// flashErr is like flash but marks the message as an error so the status line
+// renders it in red with a "!" marker (WCAG 3.3.1 error identification).
+func (m *Model) flashErr(format string, a ...any) {
+	m.status = fmt.Sprintf(format, a...)
+	m.statusTime = time.Now()
+	m.statusErr = true
 }
 
 // Update is the Bubble Tea event loop.
@@ -419,7 +429,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case runFinishedMsg:
 		if msg.err != nil {
-			m.flash("run failed: %v", msg.err)
+			m.flashErr("run failed: %v", msg.err)
 		} else {
 			m.flash("ran ✓")
 		}
@@ -428,7 +438,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case syncDoneMsg:
 		m.busy = ""
 		if msg.err != nil {
-			m.flash("sync failed: %v", msg.err)
+			m.flashErr("sync failed: %v", msg.err)
 		} else {
 			m.rebuildFolders()
 			m.refilter()
@@ -443,7 +453,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case shareDoneMsg:
 		m.busy = ""
 		if msg.err != nil {
-			m.flash("share failed: %v", msg.err)
+			m.flashErr("share failed: %v", msg.err)
 		} else {
 			_ = clipboard.Copy(msg.url)
 			m.flash("shared → %s (url copied)", msg.url)
@@ -452,7 +462,7 @@ func (m Model) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 
 	case externalEditMsg:
 		if msg.err != nil {
-			m.flash("editor: %v", msg.err)
+			m.flashErr("editor: %v", msg.err)
 		} else if msg.ok {
 			m.editor.command.SetValue(msg.content)
 			m.flash("loaded from external editor")
@@ -659,7 +669,7 @@ func (m Model) yankSelected() (tea.Model, tea.Cmd) {
 		return m, nil
 	}
 	if err := clipboard.Copy(s.Command); err != nil {
-		m.flash("copy failed: %v", err)
+		m.flashErr("copy failed: %v", err)
 		return m, nil
 	}
 	s.MarkUsed(time.Now().UTC())
@@ -911,7 +921,7 @@ func (m Model) saveEditor() (tea.Model, tea.Cmd) {
 	prev := m.st.Lib.Find(m.editor.editingID)
 	s := m.editor.snippet(prev)
 	if strings.TrimSpace(s.Title) == "" {
-		m.flash("title is required")
+		m.flashErr("title is required")
 		return m, nil
 	}
 	if prev != nil {

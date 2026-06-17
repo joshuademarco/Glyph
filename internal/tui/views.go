@@ -37,19 +37,23 @@ func (m Model) viewBrowse() string {
 	if len(m.marked) > 0 {
 		right2 = fmt.Sprintf("%d marked · ", len(m.marked)) + right2
 	}
-	if s := m.statusLine(); s != "" {
-		right2 = s
+	rightSeg := stFaint.Render(right2)
+	if s := m.statusView(); s != "" {
+		rightSeg = s
 	}
-	bar := statusBar("NORMAL", colGreen, keys, right2, m.width)
+	bar := statusBar("NORMAL", colGreen, keys, rightSeg, m.width)
 	return body + "\n" + bar
 }
 
-func (m Model) statusLine() string {
+func (m Model) statusView() string {
 	if m.busy != "" {
-		return m.busy
+		return stFaint.Render(m.busy)
 	}
 	if m.status != "" && time.Since(m.statusTime) < 4*time.Second {
-		return m.status
+		if m.statusErr {
+			return stRed.Render("! " + m.status)
+		}
+		return stFaint.Render(m.status)
 	}
 	return ""
 }
@@ -243,7 +247,7 @@ func (m Model) viewPalette() string {
 	placed := lipgloss.Place(m.width, m.height-1, lipgloss.Center, lipgloss.Top,
 		lipgloss.NewStyle().MarginTop(3).Render(box))
 
-	bar := statusBar("SEARCH", colYellow, [][2]string{{"esc", "cancel"}, {"⏎", "yank"}, {"⌃N", "new"}, {"⌃F", "scope"}}, scopeText, m.width)
+	bar := statusBar("SEARCH", colYellow, [][2]string{{"esc", "cancel"}, {"⏎", "yank"}, {"⌃N", "new"}, {"⌃F", "scope"}}, stFaint.Render(scopeText), m.width)
 	return placed + "\n" + bar
 }
 
@@ -257,9 +261,9 @@ func (m Model) viewEditor() string {
 		mode = "NEW"
 	}
 	keys := [][2]string{{"⇥", "next field"}, {"⌃E", "$EDITOR"}, {"⌃S", "save"}, {"esc", "cancel"}}
-	right := m.statusLine()
+	right := m.statusView()
 	if right == "" {
-		right = fmt.Sprintf("%d vars", len(m.editor.commandVars()))
+		right = stFaint.Render(fmt.Sprintf("%d vars", len(m.editor.commandVars())))
 	}
 	bar := statusBar(mode, colBlue, keys, right, m.width)
 	// pad body to fill height

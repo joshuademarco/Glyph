@@ -110,7 +110,7 @@ func (m Model) submitVars() (tea.Model, tea.Cmd) {
 		return m, tea.ExecProcess(c, func(err error) tea.Msg { return runFinishedMsg{err} })
 	default: // varYank
 		if err := clipboard.Copy(resolved); err != nil {
-			m.flash("copy failed: %v", err)
+			m.flashErr("copy failed: %v", err)
 			return m, nil
 		}
 		s.MarkUsed(time.Now().UTC())
@@ -149,7 +149,7 @@ func (m Model) viewVars() string {
 	box := pane(title, "", lines, inner, len(lines)+1, colGreen, true)
 	placed := lipgloss.Place(m.width, m.height-1, lipgloss.Center, lipgloss.Top,
 		lipgloss.NewStyle().MarginTop(3).Render(box))
-	bar := statusBar("FILL", colYellow, [][2]string{{"⇥", "next"}, {"⏎", "submit"}, {"⌃S", "submit"}, {"esc", "cancel"}}, title, m.width)
+	bar := statusBar("FILL", colYellow, [][2]string{{"⇥", "next"}, {"⏎", "submit"}, {"⌃S", "submit"}, {"esc", "cancel"}}, stFaint.Render(title), m.width)
 	return placed + "\n" + bar
 }
 
@@ -255,7 +255,7 @@ func (m Model) viewPrompt() string {
 	box := pane("Action", "", lines, inner, len(lines)+1, colBlue, true)
 	placed := lipgloss.Place(m.width, m.height-1, lipgloss.Center, lipgloss.Top,
 		lipgloss.NewStyle().MarginTop(4).Render(box))
-	bar := statusBar("INPUT", colBlue, [][2]string{{"⏎", "apply"}, {"esc", "cancel"}}, m.promptLabel, m.width)
+	bar := statusBar("INPUT", colBlue, [][2]string{{"⏎", "apply"}, {"esc", "cancel"}}, stFaint.Render(m.promptLabel), m.width)
 	return placed + "\n" + bar
 }
 

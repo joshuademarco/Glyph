@@ -17,7 +17,7 @@ var (
 	colBorderD = lipgloss.Color("#21262d")
 	colFg      = lipgloss.Color("#c9d1d9")
 	colFgDim   = lipgloss.Color("#8b949e")
-	colFgFaint = lipgloss.Color("#484f58")
+	colFgFaint = lipgloss.Color("#768390") // ~4.8:1 on colBg — WCAG AA for text
 	colBlue    = lipgloss.Color("#58a6ff")
 	colGreen   = lipgloss.Color("#3fb950")
 	colYellow  = lipgloss.Color("#d29922")
